@@ -4,28 +4,43 @@ import (
 	"fmt"
 	"golangutils/pkg/file"
 	"golangutils/pkg/models"
+	"golangutils/pkg/str"
 
 	"github.com/ncruces/zenity"
 )
 
-func notify(title string, message string, icon string) error {
-	return processZenityError(zenity.Notify(message, zenity.Title(title), zenity.Icon(icon)))
+func notify(title string, message string, icon zenity.Option) error {
+	return processZenityError(zenity.Notify(fmt.Sprintf("%s\n%s", title, message), icon))
 }
 
-func InfoNofity(message string, icon string) error {
-	return notify("Information", message, icon)
+func getIcon(icon string, iconAlternative zenity.DialogIcon) zenity.Option {
+	if file.IsFile(icon) {
+		return zenity.Icon(icon)
+	}
+	return iconAlternative
 }
 
-func WarnNofity(message string, icon string) error {
-	return notify("Warnning", message, icon)
+func getTitle(typeTitle string, title string) string {
+	if str.IsEmpty(title) {
+		return typeTitle
+	}
+	return fmt.Sprintf("%s - %s", typeTitle, title)
 }
 
-func ErrorNofity(message string, icon string) error {
-	return notify("Error", message, icon)
+func InfoNofity(title string, message string, icon string) error {
+	return notify(getTitle("Information", title), message, getIcon(icon, zenity.InfoIcon))
 }
 
-func OkNofity(message string, icon string) error {
-	return notify("Success", message, icon)
+func WarnNofity(title string, message string, icon string) error {
+	return notify(getTitle("Warn", title), message, getIcon(icon, zenity.WarningIcon))
+}
+
+func ErrorNofity(title string, message string, icon string) error {
+	return notify(getTitle("Error", title), message, getIcon(icon, zenity.ErrorIcon))
+}
+
+func OkNofity(title string, message string, icon string) error {
+	return notify(getTitle("Success", title), message, getIcon(icon, zenity.NoIcon))
 }
 
 func SelectFileWithFilters(title string, filters zenity.FileFilters) models.Response[string] {
