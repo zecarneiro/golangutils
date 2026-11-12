@@ -3,10 +3,14 @@
 package system
 
 import (
+	"fmt"
 	"syscall"
 
 	"golangutils/pkg/enums"
+	"golangutils/pkg/file"
+	"golangutils/pkg/models"
 	"golangutils/pkg/platform"
+	"golangutils/pkg/str"
 
 	"golang.org/x/sys/windows/registry"
 )
@@ -47,4 +51,29 @@ func GetRegeditValueStr(regPath string, typeRegedit enums.RegistryType, keyName 
 	defer k.Close()
 	value, _, _ := k.GetStringValue(keyName)
 	return value
+}
+
+func CreateVisualBasicScript(name string, command string, waitToCommandEnd bool, destDir string) (string, error) {
+	if err := validateBootAndRunnerAppName(name); err != nil {
+		return "", err
+	}
+	if str.IsEmpty(command) {
+		return "", fmt.Errorf("Command is required")
+	}
+	waitInt := 0
+	if waitToCommandEnd {
+		waitInt = 1
+	}
+	outputPath := file.JoinPath(destDir, fmt.Sprintf("%s.vbs", name))
+	content := fmt.Sprintf(vbsRunnerTemplate, command, waitInt)
+	fileConfig := models.FileWriterConfig{
+		File:        outputPath,
+		Data:        content,
+		IsAppend:    false,
+		WithUtf8BOM: false,
+	}
+	if err := file.WriteFile(fileConfig); err != nil {
+		return "", err
+	}
+	return outputPath, nil
 }

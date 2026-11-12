@@ -43,3 +43,7 @@ func GetDesketopEnv() enums.DesktopEnvType {
 func GetRegeditValueStr(regPath string, typeRegedit enums.RegistryType, keyName string) string {
 	return ""
 }
+
+func CreateVisualBasicScript(name string, command string, waitToCommandEnd bool, workingDir string) (string, error) {
+	return "", nil
+}

@@ -3,6 +3,7 @@ package system
 import (
 	"errors"
 	"fmt"
+	"os"
 	"os/exec"
 	"os/user"
 	"regexp"
@@ -22,8 +23,8 @@ import (
 	"golangutils/pkg/timec"
 )
 
-func Reboot() error {
-	if console.Confirm("Will be restart the PC. Continue?", true) {
+func Reboot(ignoreConfirm bool) error {
+	if ignoreConfirm || console.Confirm("Will be restart the PC. Continue?", true) {
 		shutdownCmdStr := "shutdown"
 		shutdownCmd, _ := console.Which(shutdownCmdStr)
 		if !str.IsEmpty(shutdownCmd) {
@@ -59,9 +60,9 @@ func Reboot() error {
 	return nil
 }
 
-func Shutdown() error {
+func Shutdown(ignoreConfirm bool) error {
 	var cmd *exec.Cmd
-	if console.Confirm("Will be shutdown the PC. Continue?", true) {
+	if ignoreConfirm || console.Confirm("Will be shutdown the PC. Continue?", true) {
 		shutdownCmd, err := console.Which("shutdown")
 		if err != nil {
 			return err
@@ -185,4 +186,37 @@ func UserInfo() user.User {
 	currentUser, err := user.Current()
 	logic.ProcessError(err)
 	return *currentUser
+}
+
+func CreateBootEntry(name string, command string) (string, error) {
+	if err := validateBootAndRunnerAppName(name); err != nil {
+		return "", err
+	}
+	if str.IsEmpty(command) {
+		return "", fmt.Errorf("Command is required")
+	}
+
+	if platform.IsWindows() {
+		appDataDir := os.Getenv("APPDATA")
+		if str.IsEmpty(appDataDir) {
+			return "", fmt.Errorf("Not found APPDATA env")
+		}
+		bootDir := fmt.Sprintf(`%s\Microsoft\Windows\Start Menu\Programs\Startup`, appDataDir)
+		outputFile, err := CreateVisualBasicScript(name, command, false, bootDir)
+		return outputFile, err
+	}
+	// Others platform
+	bootDir := file.JoinPath(HomeUserConfigDir(), "autostart")
+	if err := file.CreateDirectory(bootDir, true); err != nil {
+		return "", err
+	}
+	content := fmt.Sprintf(bootEntryLinuxTemplate, name, command)
+	fileConfig := models.FileWriterConfig{
+		File:        fmt.Sprintf("%s.desktop", file.JoinPath(bootDir, name)),
+		Data:        content,
+		IsAppend:    false,
+		WithUtf8BOM: false,
+		IsCreateDir: true,
+	}
+	return fileConfig.File, file.WriteFile(fileConfig)
 }
