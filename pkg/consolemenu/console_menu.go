@@ -21,6 +21,7 @@ type ConsoleMenu struct {
 	PostProcessorCaller func()
 	InsertStopMenu      bool
 	DoneCheckMsg        string
+	LinkedCharWithDone  string
 }
 
 func New() *ConsoleMenu {
@@ -67,7 +68,9 @@ func (m *ConsoleMenu) printEntryMenu(menuEntry ConsoleMenuEntry) {
 	// Add Done message on label but aligned
 	if len(m.DoneCheckMsg) > 0 && menuEntry.alreadyRan && m.maxEntryLabelLen > 0 {
 		spacesLen := m.maxEntryLabelLen - len(label)
-		spaces := strings.Repeat(" ", spacesLen)
+		linkedChar := logic.Ternary(str.IsEmpty(m.LinkedCharWithDone), " ", m.LinkedCharWithDone)
+		linkedCharacters := strings.Repeat(linkedChar, spacesLen)
+		spaces := fmt.Sprintf(" %s", linkedCharacters)
 		label = fmt.Sprintf(`%s%s %s`, label, spaces, m.DoneCheckMsg)
 	}
 	logger.Log(fmt.Sprintf(`%s %s`, counterLabel, label))
