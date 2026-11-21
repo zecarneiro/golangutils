@@ -6,12 +6,15 @@ import (
 	"os"
 	"os/exec"
 	"strings"
+	"time"
 
 	"golangutils/pkg/common"
 	"golangutils/pkg/logger"
 	"golangutils/pkg/logic"
 	"golangutils/pkg/platform"
 	"golangutils/pkg/str"
+
+	"golang.org/x/term"
 )
 
 func Confirm(message string, isNoDefault bool) bool {
@@ -165,4 +168,40 @@ func ReadBashUserInput(message string) string {
 		return ""
 	}
 	return strings.TrimSpace(string(output))
+}
+
+func WaitOrCancel() (bool, error) {
+	return WaitOrCancelByTime(5)
+}
+
+func WaitOrCancelByTime(timeToWait int) (bool, error) {
+	wasCancel := false
+	fd := int(os.Stdin.Fd())
+	oldState, err := term.MakeRaw(fd)
+	if err != nil {
+		return wasCancel, fmt.Errorf("Unable to configure terminal: %s", err)
+	}
+	defer term.Restore(fd, oldState)
+	keyPressed := make(chan byte, 1)
+	go func() {
+		var key [1]byte
+		_, err := os.Stdin.Read(key[:])
+		if err == nil {
+			keyPressed <- key[0]
+		}
+	}()
+	for i := timeToWait; i >= 1; i-- {
+		fmt.Printf("\r(Press ENTER to continue or others to CANCEL) Continue in %d... ", i)
+		select {
+		case key := <-keyPressed:
+			fmt.Print("\r\x1b[2K")
+			if key != '\r' && key != '\n' {
+				wasCancel = true
+			}
+			return wasCancel, nil
+		case <-time.After(time.Second):
+		}
+	}
+	fmt.Print("\r\x1b[2K")
+	return wasCancel, nil
 }
