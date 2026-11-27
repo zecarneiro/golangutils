@@ -3,10 +3,14 @@
 package system
 
 import (
+	"fmt"
 	"os"
+	"strings"
 
+	"golangutils/pkg/common"
 	"golangutils/pkg/enums"
 	"golangutils/pkg/env"
+	"golangutils/pkg/file"
 	"golangutils/pkg/platform"
 	"golangutils/pkg/str"
 )
@@ -46,4 +50,25 @@ func GetRegeditValueStr(regPath string, typeRegedit enums.RegistryType, keyName 
 
 func CreateVisualBasicScript(name string, command string, waitToCommandEnd bool, workingDir string) (string, error) {
 	return "", nil
+}
+
+func GetExecDataFromDesktopFile(desktopFile string) (string, error) {
+	data := ""
+	if !file.IsFile(desktopFile) {
+		return data, fmt.Errorf("Invalid given .desktop file: %s", desktopFile)
+	}
+	readDataFunc := func(line string) {
+		const execKey = "Exec="
+		if str.IsEmpty(data) && strings.HasPrefix(line, execKey) {
+			replacer := map[string]string{execKey: ""}
+			for _, keyToRemove := range common.GetLinuxDesktopFileFieldCodes() {
+				replacer[keyToRemove] = ""
+			}
+			data = str.StringReplaceAll(line, replacer)
+		}
+	}
+	if err := file.ReadFileLineByLine(desktopFile, readDataFunc); err != nil {
+		return "", err
+	}
+	return data, nil
 }

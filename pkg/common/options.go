@@ -10,3 +10,11 @@ func GetAppId() string {
 	}
 	return appId
 }
+
+func GetLinuxDesktopFileFieldCodes() []string {
+	return []string{
+		"%f", "%F", "%u", "%U",
+		"%i", "%c", "%k", "%d", "%D",
+		"%n", "%N", "%v", "%m",
+	}
+}
